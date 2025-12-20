@@ -1,53 +1,54 @@
 import { NextResponse } from 'next/server';
-import sgMail from '@sendgrid/mail';
-import { db } from '../../../lib/firebaseAdmin';
-
-sgMail.setApiKey(process.env.SENDGRID_API_KEY);
+import { auth, db } from '../../../lib/firebaseAdmin';
 
 function generateOTP() {
   return Math.floor(100000 + Math.random() * 900000).toString();
-}
-
-async function sendOTPEmail(email, otp) {
-  const msg = {
-    to: email,
-    from: process.env.FROM_EMAIL,
-    subject: 'Your OTP Code',
-    text: `Your OTP is ${otp}. It expires in 10 minutes.`,
-    html: `<p>Your OTP is <b>${otp}</b>. It expires in 10 minutes.</p>`,
-  };
-  await sgMail.send(msg);
 }
 
 export async function POST(request) {
   try {
     const { email, name, phone, password } = await request.json();
     
-    if (!email || !name) {
+    if (!email || !name || !password) {
       return NextResponse.json(
-        { success: false, message: 'Name and email required' },
+        { success: false, message: 'Name, email and password required' },
         { status: 400 }
       );
     }
 
-    const otp = generateOTP();
-    const otpExpiry = new Date();
-    otpExpiry.setMinutes(otpExpiry.getMinutes() + 10);
+    // Create user directly without OTP for now
+    let userRecord;
+    try {
+      userRecord = await auth.getUserByEmail(email);
+      return NextResponse.json(
+        { success: false, message: 'Email already registered' },
+        { status: 400 }
+      );
+    } catch (err) {
+      // User doesn't exist, create them
+      userRecord = await auth.createUser({
+        email,
+        password,
+        displayName: name,
+        phoneNumber: phone || undefined,
+      });
+      
+      await db.collection('users').doc(userRecord.uid).set({
+        name,
+        email,
+        phone: phone || '',
+        verified: true,
+        createdAt: new Date(),
+      });
+    }
 
-    await db.collection('otp_temp').doc(email).set({
-      otp,
-      otpExpiry,
-      name,
-      email,
-      phone,
-      password
+    return NextResponse.json({ 
+      success: true, 
+      message: 'Account created successfully',
+      uid: userRecord.uid 
     });
-
-    await sendOTPEmail(email, otp);
-
-    return NextResponse.json({ success: true, message: 'OTP sent to email' });
   } catch (err) {
-    console.error('Send OTP error:', err);
+    console.error('Registration error:', err);
     return NextResponse.json(
       { success: false, message: err.message },
       { status: 500 }
