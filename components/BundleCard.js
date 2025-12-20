@@ -1,4 +1,4 @@
-//File: app/components/BundleCard.js
+// File: app/components/BundleCard.js
 'use client';
 
 import { useState } from 'react';
