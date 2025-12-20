@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { db, storage } from '@/configuration/firebase-admin';
+import admin, { db } from '../../../lib/firebaseAdmin';
 
 export async function POST(request) {
   try {
@@ -23,7 +23,7 @@ export async function POST(request) {
     const mediaFiles = formData.getAll('media');
     const mediaUrls = [];
 
-    const bucket = storage.bucket();
+    const bucket = admin.storage().bucket();
     
     for (const file of mediaFiles) {
       if (file && file.size > 0) {

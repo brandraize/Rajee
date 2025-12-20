@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { auth, db } from '@/configuration/firebase-admin';
+import { auth, db } from '../../../lib/firebaseAdmin';
 
 export async function POST(request) {
   try {

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import sgMail from '@sendgrid/mail';
-import { db } from '@/configuration/firebase-admin';
+import { db } from '../../../lib/firebaseAdmin';
 
 sgMail.setApiKey(process.env.SENDGRID_API_KEY);
 
